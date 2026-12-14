@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="28" fill="#145C42"/>
+  <circle cx="64" cy="64" r="46" fill="#20A46B" fill-opacity="0.22"/>
+  <path d="M64 26C54.6112 26 47 33.6112 47 43V61C47 70.3888 54.6112 78 64 78C73.3888 78 81 70.3888 81 61V43C81 33.6112 73.3888 26 64 26Z" fill="#F7F8F3"/>
+  <path d="M37 59C37 73.9117 49.0883 86 64 86C78.9117 86 91 73.9117 91 59" stroke="#F2C94C" stroke-width="7" stroke-linecap="round"/>
+  <path d="M64 86V102" stroke="#F2C94C" stroke-width="7" stroke-linecap="round"/>
+  <path d="M48 102H80" stroke="#F2C94C" stroke-width="7" stroke-linecap="round"/>
+  <text x="64" y="61" text-anchor="middle" fill="#145C42" font-family="sans-serif" font-weight="800" font-size="24">₹</text>
+</svg>

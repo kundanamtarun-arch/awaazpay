@@ -1,0 +1,18 @@
+{
+  "name": "AwaazPay — Your Voice. Your Money. Your Trust.",
+  "short_name": "AwaazPay",
+  "description": "Voice-powered, offline-first financial assistant for Indian merchants, street vendors, and Women's Self-Help Groups.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8F3",
+  "theme_color": "#145C42",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/awaazpay-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
