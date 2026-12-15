@@ -48,6 +48,7 @@ import {
   saveUserProfile,
 } from '../services/storage';
 import { enqueueTransactionSync, syncPendingTransactions } from '../services/syncService';
+import { isSupabaseConfigured } from '../services/supabaseClient';
 
 interface AppContextValue {
   isLoading: boolean;
@@ -62,6 +63,7 @@ interface AppContextValue {
   isOnline: boolean;
   browserOnline: boolean;
   simulatedOffline: boolean;
+  serverSyncConfigured: boolean;
   toggleSimulatedOffline: (offline?: boolean) => void;
   pendingSyncCount: number;
   isSyncing: boolean;
@@ -86,6 +88,11 @@ interface AppContextValue {
   }) => Promise<void>;
   addTrustContribution: (memberId: string, amount: number, date?: string) => Promise<void>;
   addTrustLoanRequest: (memberId: string, amount: number, purpose: string) => Promise<void>;
+  reviewTrustLoanRequest: (
+    requestId: string,
+    decision: 'Approved' | 'Rejected',
+    reasonNote?: string
+  ) => Promise<void>;
   recordTrustLoanRepayment: (memberId: string, amount: number) => Promise<void>;
   resetDemoData: () => Promise<void>;
   enterDemoDirectly: (startGuided?: boolean) => void;
@@ -255,8 +262,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setPendingQueueCount(result.remainingQueueCount);
         pushToast({
           type: 'success',
-          title: `${result.syncedCount} transaction${result.syncedCount > 1 ? 's' : ''} synced`,
-          description: 'All device records are now safely up to date.',
+          title: 'Your records are up to date.',
+          description: isSupabaseConfigured()
+            ? `${result.syncedCount} transaction${result.syncedCount > 1 ? 's' : ''} confirmed synced with server.`
+            : `${result.syncedCount} transaction${result.syncedCount > 1 ? 's' : ''} verified in local device storage (Demo Sync Mode).`,
         });
       } else {
         setPendingQueueCount(0);
@@ -536,20 +545,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const updatedCustomers = customers.map((c) => {
             const hasEntry = c.history.some((h) => h.transactionId === id);
             if (!hasEntry) return c;
-            const nextHistory = c.history.map((h) =>
-              h.transactionId === id
-                ? {
-                    ...h,
-                    amount: updatedTx.amount,
-                    description: updatedTx.description,
-                    date: updatedTx.date,
-                    type:
-                      updatedTx.type === 'credit' || updatedTx.type === 'repayment'
-                        ? updatedTx.type
-                        : h.type,
-                  }
-                : h
-            );
+            const keepAsCreditEntry =
+              updatedTx.type === 'credit' || updatedTx.type === 'repayment';
+            const nextHistory = keepAsCreditEntry
+              ? c.history.map((h) =>
+                  h.transactionId === id
+                    ? {
+                        ...h,
+                        amount: updatedTx.amount,
+                        description: updatedTx.description,
+                        date: updatedTx.date,
+                        type: updatedTx.type as 'credit' | 'repayment',
+                      }
+                    : h
+                )
+              : c.history.filter((h) => h.transactionId !== id);
             const totalCredit = nextHistory
               .filter((h) => h.type === 'credit')
               .reduce((s, h) => s + h.amount, 0);
@@ -733,7 +743,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         amount,
         purpose,
         date: today,
-        status: 'Approved' as const,
+        status: 'Pending' as const,
       };
 
       const ledgerEntry = {
@@ -746,27 +756,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         date: today,
         createdAt: new Date().toISOString(),
         purpose,
-        status: 'Approved (Demo)' as const,
+        status: 'Pending Review' as const,
         verificationHash: generateHash(),
       };
 
-      const updatedMembers = trustCircle.members.map((m) => {
-        if (m.id !== memberId) return m;
-        return {
-          ...m,
-          outstandingLoan: m.outstandingLoan + amount,
-          loanAmountOriginal: m.loanAmountOriginal + amount,
-          loanPurpose: purpose,
-          repaymentStatus: 'active_loan' as const,
-        };
-      });
-
-      const activeLoansCount = updatedMembers.filter((m) => m.outstandingLoan > 0).length;
-
       const updated: TrustCircleData = {
         ...trustCircle,
-        activeLoansCount,
-        members: updatedMembers,
         loanRequests: [loanReq, ...trustCircle.loanRequests],
         ledger: [ledgerEntry, ...trustCircle.ledger],
       };
@@ -774,9 +769,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTrustCircle(updated);
       await idbSaveTrustCircle(updated);
       pushToast({
-        type: 'success',
-        title: 'Community Loan Approved (Demo)',
-        description: `₹${amount.toLocaleString('en-IN')} issued to ${member.name} for ${purpose}.`,
+        type: 'info',
+        title: 'Loan Request Submitted',
+        description: `₹${amount.toLocaleString('en-IN')} request for ${member.name} is pending group approval.`,
+      });
+    },
+    [trustCircle, pushToast]
+  );
+
+  const reviewTrustLoanRequest = useCallback(
+    async (requestId: string, decision: 'Approved' | 'Rejected', reasonNote?: string) => {
+      const req = trustCircle.loanRequests.find((r) => r.id === requestId);
+      if (!req || req.status !== 'Pending') return;
+      const today = formatLocalDate(0);
+      const refNum = Math.floor(8070 + Math.random() * 900);
+
+      const updatedRequests = trustCircle.loanRequests.map((r) =>
+        r.id === requestId ? { ...r, status: decision, reasonNote } : r
+      );
+
+      let updatedMembers = trustCircle.members;
+      if (decision === 'Approved') {
+        updatedMembers = trustCircle.members.map((m) =>
+          m.id === req.memberId
+            ? {
+                ...m,
+                outstandingLoan: m.outstandingLoan + req.amount,
+                loanAmountOriginal: m.loanAmountOriginal + req.amount,
+                loanPurpose: req.purpose,
+                repaymentStatus: 'active_loan' as const,
+              }
+            : m
+        );
+      }
+
+      const ledgerEntry = {
+        id: generateId('tl'),
+        referenceId: `SAKHI-2026-${refNum}`,
+        memberId: req.memberId,
+        memberName: req.memberName,
+        type: 'loan_disbursal' as const,
+        amount: req.amount,
+        date: today,
+        createdAt: new Date().toISOString(),
+        purpose: req.purpose,
+        status: decision === 'Approved' ? ('Approved (Demo)' as const) : ('Rejected (Demo)' as const),
+        verificationHash: generateHash(),
+      };
+
+      const activeLoansCount = updatedMembers.filter((m) => m.outstandingLoan > 0).length;
+      const updated: TrustCircleData = {
+        ...trustCircle,
+        activeLoansCount,
+        members: updatedMembers,
+        loanRequests: updatedRequests,
+        ledger: [ledgerEntry, ...trustCircle.ledger],
+      };
+
+      setTrustCircle(updated);
+      await idbSaveTrustCircle(updated);
+      pushToast({
+        type: decision === 'Approved' ? 'success' : 'warning',
+        title: `Loan Request ${decision}`,
+        description: `${req.memberName} — ₹${req.amount.toLocaleString('en-IN')}`,
       });
     },
     [trustCircle, pushToast]
@@ -910,6 +965,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isOnline,
     browserOnline,
     simulatedOffline,
+    serverSyncConfigured: isSupabaseConfigured(),
     toggleSimulatedOffline,
     pendingSyncCount: pendingQueueCount,
     isSyncing,
@@ -922,6 +978,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     recordCustomerEntry,
     addTrustContribution,
     addTrustLoanRequest,
+    reviewTrustLoanRequest,
     recordTrustLoanRepayment,
     resetDemoData,
     enterDemoDirectly,

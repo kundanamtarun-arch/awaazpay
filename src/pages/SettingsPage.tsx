@@ -1,18 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Cloud,
-  CloudOff,
+  BookOpen,
+  Camera,
+  ChevronRight,
   Download,
+  FileSpreadsheet,
   Globe,
+  Play,
   RefreshCw,
   RotateCcw,
   Save,
-  ShieldCheck,
-  User,
+  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LANGUAGES } from '../data/languages';
-import { isSupabaseConfigured } from '../services/supabaseClient';
+import { StatusIndicator } from '../components/ui/StatusIndicator';
+import { FormField } from '../components/ui/FormField';
+import { ConfirmationDialog } from '../components/ui/ConfirmationDialog';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -28,10 +32,12 @@ export const SettingsPage: React.FC = () => {
     toggleSimulatedOffline,
     pendingSyncCount,
     lastSyncedAt,
+    serverSyncConfigured,
     syncNow,
     isSyncing,
     resetDemoData,
     navigate,
+    startGuidedDemo,
     pushToast,
   } = useApp();
 
@@ -41,6 +47,7 @@ export const SettingsPage: React.FC = () => {
   const [location, setLocation] = useState(user.location);
   const [phone, setPhone] = useState(user.phone);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   useEffect(() => {
     setName(user.name);
@@ -71,7 +78,7 @@ export const SettingsPage: React.FC = () => {
     pushToast({
       type: 'success',
       title: 'Profile Saved',
-      description: 'Saved locally in your browser storage.',
+      description: 'Saved locally on your device.',
     });
   };
 
@@ -79,9 +86,8 @@ export const SettingsPage: React.FC = () => {
     if (!installPrompt) {
       pushToast({
         type: 'info',
-        title: 'Install AwaazPay PWA',
-        description:
-          'Use your browser menu ("Install App" or "Add to Home Screen") to install AwaazPay offline.',
+        title: 'Install AwaazPay',
+        description: 'Use your browser menu ("Add to Home Screen" or "Install App").',
       });
       return;
     }
@@ -89,203 +95,209 @@ export const SettingsPage: React.FC = () => {
     setInstallPrompt(null);
   };
 
-  const supabaseReady = isSupabaseConfigured();
+  const toolsMenu = [
+    { page: 'credit-book' as const, label: 'Digital Bahi Khata', sub: 'Customer credit', icon: BookOpen },
+    { page: 'scanner' as const, label: 'Receipt Scanner', sub: 'Bills & expenses', icon: Camera },
+    { page: 'insights' as const, label: 'Awaaz Insights', sub: 'Money summary', icon: Sparkles },
+    { page: 'reports' as const, label: 'Reports & Export', sub: 'CSV & PDF', icon: FileSpreadsheet },
+    {
+      page: 'language' as const,
+      label: 'Language',
+      sub: LANGUAGES.find((l) => l.code === user.language)?.nativeName || 'English',
+      icon: Globe,
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-3xl border border-borderline p-5 sm:p-6 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-forest-soft flex items-center justify-center shrink-0">
-            <User className="w-6 h-6 text-forest" />
+    <div className="max-w-3xl mx-auto space-y-6">
+      {/* Header Row */}
+      <div className="flex items-center justify-between gap-3 pb-4 border-b border-borderline">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-forest text-lime font-extrabold text-base flex items-center justify-center shrink-0">
+            {user.name.trim().charAt(0).toUpperCase() || 'L'}
           </div>
-          <div>
-            <h1 className="text-2xl font-extrabold text-charcoal">User Profile &amp; Settings</h1>
-            <p className="text-sm text-charcoal-muted mt-0.5">
-              Manage your shop profile, offline sync controls, PWA install, and demo data.
+          <div className="min-w-0">
+            <h1 className="text-xl font-extrabold text-charcoal truncate">{user.name}</h1>
+            <p className="text-xs text-charcoal-muted truncate">
+              {user.businessName} · {user.location}
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={handleInstallPwa}
-          className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-forest text-white font-bold text-sm shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-borderline bg-white text-forest font-bold text-xs min-h-[40px] shrink-0"
         >
-          <Download className="w-4 h-4 text-turmeric" />
-          Install Offline App (PWA)
+          <Download className="w-3.5 h-3.5" />
+          Install
         </button>
       </div>
 
+      {/* Tools Menu — Clean Hairline List */}
+      <section className="space-y-1.5">
+        <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-charcoal-muted">
+          Business Tools
+        </div>
+        <div className="bg-white border border-borderline rounded-xl divide-y divide-borderline overflow-hidden">
+          {toolsMenu.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.page}
+                type="button"
+                onClick={() => navigate(item.page)}
+                className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-ivory text-left transition min-h-[52px]"
+              >
+                <div className="flex items-center gap-3">
+                  <Icon className="w-4 h-4 text-forest shrink-0" />
+                  <div>
+                    <span className="text-sm font-semibold text-charcoal">{item.label}</span>
+                    <span className="ml-2 text-xs text-charcoal-muted">{item.sub}</span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-charcoal-subtle" />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Profile Form */}
-        <form
-          onSubmit={handleSaveProfile}
-          className="bg-white rounded-3xl border border-borderline p-5 sm:p-6 shadow-card space-y-4"
-        >
-          <h2 className="text-base font-extrabold text-charcoal">Merchant Profile</h2>
-          <div className="grid sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-xs font-bold text-charcoal-muted mb-1">Owner Name</label>
+        <form onSubmit={handleSaveProfile} className="space-y-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-charcoal-muted">
+            Shop Profile
+          </div>
+          <div className="bg-white border border-borderline rounded-xl p-4 space-y-3">
+            <FormField label="Owner Name">
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm font-semibold"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-borderline text-sm font-semibold min-h-[44px]"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-charcoal-muted mb-1">
-                Business Name
-              </label>
+            </FormField>
+            <FormField label="Business Name">
               <input
                 type="text"
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm font-semibold"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-borderline text-sm font-semibold min-h-[44px]"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-charcoal-muted mb-1">
-                Business Type
-              </label>
-              <input
-                type="text"
-                value={businessType}
-                onChange={(e) => setBusinessType(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm font-semibold"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-charcoal-muted mb-1">Location</label>
+            </FormField>
+            <FormField label="Location">
               <input
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm font-semibold"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-borderline text-sm font-semibold min-h-[44px]"
               />
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-charcoal-muted mb-1">
-              Phone (Demo Display Only)
-            </label>
-            <input
-              type="text"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm font-semibold"
-            />
-          </div>
-
-          <div className="flex items-center justify-between pt-2">
-            <button
-              type="button"
-              onClick={() => navigate('language')}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-forest hover:underline"
-            >
-              <Globe className="w-4 h-4" />
-              Language:{' '}
-              {LANGUAGES.find((l) => l.code === user.language)?.nativeName || 'English'}
-            </button>
-
+            </FormField>
+            <FormField label="Phone">
+              <input
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-borderline text-sm font-semibold min-h-[44px]"
+              />
+            </FormField>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-forest hover:bg-forest-dark text-white font-bold text-sm"
+              className="w-full py-2.5 rounded-lg bg-forest hover:bg-forest-dark text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 min-h-[44px]"
             >
-              <Save className="w-4 h-4 text-turmeric" />
+              <Save className="w-3.5 h-3.5 text-lime" />
               Save Profile
             </button>
           </div>
         </form>
 
         {/* Offline Sync & Demo Controls */}
-        <div className="space-y-5">
-          <div className="bg-white rounded-3xl border border-borderline p-5 sm:p-6 shadow-card space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold text-charcoal">
-                Offline-First Storage &amp; Sync
-              </h2>
-              {isOnline ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-light text-forest text-xs font-bold">
-                  <Cloud className="w-3.5 h-3.5" /> Online
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-turmeric-light text-charcoal text-xs font-bold">
-                  <CloudOff className="w-3.5 h-3.5" /> Offline
-                </span>
-              )}
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-charcoal-muted">
+              Offline &amp; Sync
             </div>
+            <div className="bg-white border border-borderline rounded-xl p-4 space-y-3">
+              <StatusIndicator
+                isOnline={isOnline}
+                pendingCount={pendingSyncCount}
+                isSyncing={isSyncing}
+                serverConfigured={serverSyncConfigured}
+                onSyncNow={syncNow}
+              />
 
-            <div className="rounded-2xl bg-cream border border-borderline p-4 space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-charcoal-muted">Local Storage Engine</span>
-                <strong className="text-charcoal">IndexedDB + LocalStorage</strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-charcoal-muted">Pending Sync Queue</span>
-                <strong className="text-amber-800">{pendingSyncCount} transactions</strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-charcoal-muted">Remote Backend</span>
-                <strong className="text-charcoal">
-                  {supabaseReady ? 'Supabase Connected' : 'Local Demo Sync Mode'}
-                </strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-charcoal-muted">Last Synced</span>
-                <strong className="text-charcoal">
-                  {lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString('en-IN') : 'Never'}
-                </strong>
-              </div>
-            </div>
+              <dl className="divide-y divide-borderline text-xs">
+                <div className="py-2 flex justify-between">
+                  <dt className="text-charcoal-muted">Storage</dt>
+                  <dd className="font-semibold text-charcoal">IndexedDB</dd>
+                </div>
+                <div className="py-2 flex justify-between">
+                  <dt className="text-charcoal-muted">Pending Queue</dt>
+                  <dd className="font-semibold text-charcoal">{pendingSyncCount} items</dd>
+                </div>
+                <div className="py-2 flex justify-between">
+                  <dt className="text-charcoal-muted">Last Synced</dt>
+                  <dd className="font-semibold text-charcoal">
+                    {lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString('en-IN') : 'Never'}
+                  </dd>
+                </div>
+              </dl>
 
-            <div className="flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                onClick={() => toggleSimulatedOffline()}
-                className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold border transition ${
-                  simulatedOffline
-                    ? 'bg-charcoal text-white border-charcoal'
-                    : 'bg-turmeric-light text-charcoal border-turmeric'
-                }`}
-              >
-                {simulatedOffline ? 'Switch Back Online' : 'Simulate Offline Mode'}
-              </button>
-              <button
-                type="button"
-                onClick={syncNow}
-                disabled={isSyncing}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-forest text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                Sync Now
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleSimulatedOffline()}
+                  className="flex-1 py-2.5 rounded-lg border border-borderline bg-ivory text-xs font-bold min-h-[42px]"
+                >
+                  {simulatedOffline ? 'Go Online' : 'Test Offline'}
+                </button>
+                <button
+                  type="button"
+                  onClick={syncNow}
+                  disabled={isSyncing}
+                  className="flex-1 py-2.5 rounded-lg bg-forest text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 min-h-[42px]"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                  Sync Now
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl border border-borderline p-5 sm:p-6 shadow-card space-y-3">
-            <h2 className="text-base font-extrabold text-charcoal">Demo Controls &amp; Privacy</h2>
-            <p className="text-xs text-charcoal-muted leading-relaxed">
-              Resetting restores the preloaded Lakshmi Fresh Vegetables ledger, 4 Bahi Khata
-              customers, and Sakhi Women&apos;s Savings Circle sample data.
-            </p>
+          <div className="flex gap-2">
             <button
               type="button"
-              onClick={resetDemoData}
-              className="w-full py-3 rounded-2xl border-2 border-red-200 bg-red-50 hover:bg-red-100 text-red-800 font-extrabold text-sm inline-flex items-center justify-center gap-2 transition"
+              onClick={startGuidedDemo}
+              className="flex-1 py-2.5 rounded-lg bg-lime-soft border border-lime-dark/40 text-forest font-bold text-xs inline-flex items-center justify-center gap-1.5 min-h-[44px]"
             >
-              <RotateCcw className="w-4 h-4" />
+              <Play className="w-3.5 h-3.5 fill-current" />
+              Guided Demo
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmResetOpen(true)}
+              className="flex-1 py-2.5 rounded-lg border border-red-200 bg-semantic-errorBg text-semantic-error font-bold text-xs inline-flex items-center justify-center gap-1.5 min-h-[44px]"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
               Reset Demo Data
             </button>
-            <div className="flex items-start gap-2 text-xs text-charcoal-muted pt-1">
-              <ShieldCheck className="w-4 h-4 text-emerald shrink-0 mt-0.5" />
-              <span>
-                No bank credentials collected. Only public anon env keys are ever supported for
-                optional Supabase sync.
-              </span>
-            </div>
           </div>
         </div>
       </div>
+
+      <ConfirmationDialog
+        isOpen={confirmResetOpen}
+        onClose={() => setConfirmResetOpen(false)}
+        title="Reset Demo Data?"
+        description="This restores Lakshmi Fresh Vegetables, the 4 Bahi Khata customers, and Sakhi Women's Savings Circle to initial defaults."
+        confirmLabel="Reset Data"
+        destructive
+        onConfirm={() => {
+          resetDemoData();
+          setConfirmResetOpen(false);
+        }}
+      />
     </div>
   );
 };

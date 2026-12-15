@@ -7,43 +7,39 @@ interface LogoProps {
 }
 
 export const Logo: React.FC<LogoProps> = ({ size = 'md', showTagline = false, light = false }) => {
-  const iconSize = size === 'sm' ? 'w-9 h-9' : size === 'lg' ? 'w-14 h-14' : 'w-11 h-11';
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl';
+  const markSize = size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-10 h-10' : 'w-8 h-8';
+  const textSize = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-2xl' : 'text-lg';
 
   return (
-    <div className="inline-flex items-center gap-3 select-none">
+    <div className="inline-flex items-center gap-2.5 select-none">
       <div
-        className={`${iconSize} rounded-2xl bg-forest flex items-center justify-center shadow-sm border border-forest-light/30 shrink-0`}
+        className={`${markSize} rounded-lg flex items-center justify-center shrink-0 ${
+          light ? 'bg-lime text-forest' : 'bg-forest text-lime'
+        }`}
+        aria-hidden="true"
       >
-        <svg viewBox="0 0 64 64" className="w-4/5 h-4/5" fill="none" aria-hidden="true">
-          <rect x="22" y="10" width="20" height="30" rx="10" fill="#F7F8F3" />
-          <path
-            d="M15 30C15 39.3888 22.6112 47 32 47C41.3888 47 49 39.3888 49 30"
-            stroke="#F2C94C"
-            strokeWidth="4.5"
-            strokeLinecap="round"
-          />
-          <path d="M32 47V55" stroke="#F2C94C" strokeWidth="4.5" strokeLinecap="round" />
-          <path d="M23 55H41" stroke="#F2C94C" strokeWidth="4.5" strokeLinecap="round" />
-          <text
-            x="32"
-            y="31"
-            textAnchor="middle"
-            fill="#145C42"
-            fontFamily="sans-serif"
-            fontWeight="800"
-            fontSize="16"
-          >
-            ₹
-          </text>
+        <svg viewBox="0 0 28 28" className="w-4/5 h-4/5" fill="none">
+          <rect x="4" y="10" width="2.5" height="8" rx="1.25" fill="currentColor" />
+          <rect x="8.5" y="6" width="2.5" height="16" rx="1.25" fill="currentColor" />
+          <rect x="13" y="3.5" width="2.5" height="21" rx="1.25" fill="currentColor" />
+          <rect x="17.5" y="7" width="2.5" height="14" rx="1.25" fill="currentColor" />
+          <rect x="22" y="11" width="2.5" height="6" rx="1.25" fill="currentColor" />
         </svg>
       </div>
-      <div className="leading-tight">
-        <div className={`font-extrabold tracking-tight ${textSize} ${light ? 'text-white' : 'text-forest'}`}>
-          Awaaz<span className={light ? 'text-turmeric' : 'text-emerald'}>Pay</span>
+      <div className="leading-none">
+        <div
+          className={`font-extrabold tracking-[-0.03em] ${textSize} ${
+            light ? 'text-white' : 'text-forest'
+          }`}
+        >
+          Awaaz<span className={light ? 'text-lime' : 'text-emerald'}>Pay</span>
         </div>
         {showTagline && (
-          <div className={`text-xs font-medium mt-0.5 ${light ? 'text-white/80' : 'text-charcoal-muted'}`}>
+          <div
+            className={`text-[10px] font-medium tracking-wide mt-1 ${
+              light ? 'text-white/70' : 'text-charcoal-muted'
+            }`}
+          >
             Your Voice. Your Money. Your Trust.
           </div>
         )}

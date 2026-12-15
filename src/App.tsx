@@ -2,6 +2,7 @@ import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Layout } from './components/Layout';
 import { ToastContainer } from './components/ToastContainer';
+import { LoadingSkeleton } from './components/ui/EmptyState';
 import { WelcomePage } from './pages/WelcomePage';
 import { LoginPage } from './pages/LoginPage';
 import { LanguagePage } from './pages/LanguagePage';
@@ -20,13 +21,8 @@ const AppRouter: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-cream flex items-center justify-center p-6">
-        <div className="text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-forest text-turmeric font-extrabold text-2xl flex items-center justify-center mx-auto animate-pulse">
-            ₹
-          </div>
-          <p className="text-sm font-bold text-forest">Loading AwaazPay Offline Ledger...</p>
-        </div>
+      <div className="min-h-screen bg-cream p-5 max-w-lg mx-auto flex flex-col justify-center">
+        <LoadingSkeleton rows={4} />
       </div>
     );
   }

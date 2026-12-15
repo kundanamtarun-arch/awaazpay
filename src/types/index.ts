@@ -35,6 +35,7 @@ export interface Transaction {
   language?: LanguageCode;
   syncStatus: SyncStatus;
   syncedAt?: string;
+  receiptAttachment?: string;
 }
 
 export interface CustomerLedgerEntry {
@@ -84,7 +85,7 @@ export interface TrustLedgerEntry {
   date: string;
   createdAt: string;
   purpose?: string;
-  status: 'Verified (Demo)' | 'Approved (Demo)' | 'Pending Review';
+  status: 'Verified (Demo)' | 'Approved (Demo)' | 'Pending Review' | 'Rejected (Demo)';
   verificationHash: string;
 }
 
@@ -95,7 +96,8 @@ export interface TrustCircleLoanRequest {
   amount: number;
   purpose: string;
   date: string;
-  status: 'Approved' | 'Pending';
+  status: 'Approved' | 'Pending' | 'Rejected';
+  reasonNote?: string;
 }
 
 export interface TrustCircleData {

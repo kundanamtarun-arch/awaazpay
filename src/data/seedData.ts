@@ -514,6 +514,25 @@ export function createSeedTrustCircle(): TrustCircleData {
         date: fourteenDaysAgo,
         status: 'Approved',
       },
+      {
+        id: 'lr-003',
+        memberId: 'mem-4',
+        memberName: 'Anitha Reddy',
+        amount: 2500,
+        purpose: 'Digital weighing scale & market umbrella',
+        date: today,
+        status: 'Pending',
+      },
+      {
+        id: 'lr-004',
+        memberId: 'mem-8',
+        memberName: 'Bhavani Prasad',
+        amount: 8000,
+        purpose: 'Personal festival travel',
+        date: sevenDaysAgo,
+        status: 'Rejected',
+        reasonNote: 'Deferred: Group priority is working-capital loans first.',
+      },
     ],
     ledger: [
       {

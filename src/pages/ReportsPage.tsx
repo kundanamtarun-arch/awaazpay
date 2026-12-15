@@ -1,12 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  CheckSquare,
-  Download,
-  FileSpreadsheet,
-  FileText,
-  ShieldCheck,
-  Square,
-} from 'lucide-react';
+import { CheckSquare, Download, FileText, ShieldCheck, Square } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatLocalDate } from '../data/seedData';
 import {
@@ -14,38 +7,17 @@ import {
   generatePdfReportWindow,
   ReportType,
 } from '../services/exportService';
+import { ConfirmationDialog } from '../components/ui/ConfirmationDialog';
 
-const REPORT_OPTIONS: { id: ReportType; title: string; desc: string }[] = [
-  {
-    id: 'daily_sales',
-    title: 'Daily Sales Report',
-    desc: 'All income entries from vegetable & shop sales',
-  },
-  {
-    id: 'weekly_income_expense',
-    title: 'Weekly Income & Expense Report',
-    desc: 'Complete inflows, stock purchases, and operating costs',
-  },
-  {
-    id: 'monthly_pnl',
-    title: 'Monthly Profit & Loss Summary',
-    desc: 'Net earnings vs expenses summary for business review',
-  },
-  {
-    id: 'customer_credit',
-    title: 'Customer Credit Statement',
-    desc: 'Digital Bahi Khata balances, repayments, and dues',
-  },
-  {
-    id: 'savings',
-    title: 'Savings Report',
-    desc: 'Personal shop savings & emergency reserve deposits',
-  },
-  {
-    id: 'trust_circle',
-    title: 'Trust Circle Contribution Report',
-    desc: "Sakhi Women's Savings Circle shared ledger summary",
-  },
+type PeriodPreset = 'daily' | 'weekly' | 'monthly' | 'custom';
+
+const REPORT_OPTIONS: { id: ReportType; title: string }[] = [
+  { id: 'monthly_pnl', title: 'Profit & Loss' },
+  { id: 'daily_sales', title: 'Sales Ledger' },
+  { id: 'weekly_income_expense', title: 'Cashflow' },
+  { id: 'customer_credit', title: 'Customer Credit' },
+  { id: 'savings', title: 'Savings' },
+  { id: 'trust_circle', title: 'Trust Circle' },
 ];
 
 export const ReportsPage: React.FC = () => {
@@ -60,10 +32,26 @@ export const ReportsPage: React.FC = () => {
   } = useApp();
 
   const [reportType, setReportType] = useState<ReportType>('monthly_pnl');
-  const [startDate, setStartDate] = useState(formatLocalDate(30));
+  const [period, setPeriod] = useState<PeriodPreset>('monthly');
+  const [startDate, setStartDate] = useState(formatLocalDate(29));
   const [endDate, setEndDate] = useState(formatLocalDate(0));
   const [consentModalAction, setConsentModalAction] = useState<'csv' | 'pdf' | null>(null);
   const [consentChecked, setConsentChecked] = useState(false);
+
+  const applyPeriod = (preset: PeriodPreset) => {
+    setPeriod(preset);
+    const today = formatLocalDate(0);
+    if (preset === 'daily') {
+      setStartDate(today);
+      setEndDate(today);
+    } else if (preset === 'weekly') {
+      setStartDate(formatLocalDate(6));
+      setEndDate(today);
+    } else if (preset === 'monthly') {
+      setStartDate(formatLocalDate(29));
+      setEndDate(today);
+    }
+  };
 
   const filteredTx = useMemo(
     () => transactions.filter((t) => t.date >= startDate && t.date <= endDate),
@@ -93,11 +81,6 @@ export const ReportsPage: React.FC = () => {
 
   const activeReportMeta = REPORT_OPTIONS.find((r) => r.id === reportType) || REPORT_OPTIONS[0];
 
-  const handleRequestExport = (kind: 'csv' | 'pdf') => {
-    setConsentChecked(false);
-    setConsentModalAction(kind);
-  };
-
   const handleConfirmExport = () => {
     if (!consentChecked || !consentModalAction) return;
 
@@ -113,8 +96,8 @@ export const ReportsPage: React.FC = () => {
       });
       pushToast({
         type: 'success',
-        title: 'CSV Report Downloaded',
-        description: `${activeReportMeta.title} exported with your explicit consent.`,
+        title: 'CSV Downloaded',
+        description: `${activeReportMeta.title} exported with your consent.`,
       });
     } else {
       const tableData =
@@ -161,7 +144,11 @@ export const ReportsPage: React.FC = () => {
           { label: 'Total Income', value: `₹${summary.income.toLocaleString('en-IN')}` },
           { label: 'Total Expenses', value: `₹${summary.expense.toLocaleString('en-IN')}` },
           { label: 'Net Profit', value: `₹${summary.netProfit.toLocaleString('en-IN')}` },
-          { label: 'Savings Recorded', value: `₹${summary.savings.toLocaleString('en-IN')}` },
+          {
+            label: 'Customer Credit',
+            value: `₹${summary.creditOutstanding.toLocaleString('en-IN')}`,
+          },
+          { label: 'Savings', value: `₹${summary.savings.toLocaleString('en-IN')}` },
         ],
         tableHeaders: tableData.headers,
         tableRows: tableData.rows,
@@ -169,8 +156,8 @@ export const ReportsPage: React.FC = () => {
 
       pushToast({
         type: 'success',
-        title: 'PDF Report Ready',
-        description: 'Printable PDF view opened with your explicit consent.',
+        title: 'PDF Statement Ready',
+        description: 'Formatted report opened for printing or saving as PDF.',
       });
     }
 
@@ -181,157 +168,174 @@ export const ReportsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="bg-white rounded-3xl border border-borderline p-5 sm:p-6 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-forest-soft flex items-center justify-center shrink-0">
-            <FileSpreadsheet className="w-6 h-6 text-forest" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-extrabold text-charcoal">
-              Financial Reports &amp; Digital Financial Identity
-            </h1>
-            <p className="text-sm text-charcoal-muted mt-0.5">
-              Organize your shop records into clear, consent-based statements.
-            </p>
-          </div>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-charcoal">
+            Reports &amp; Financial Identity
+          </h1>
+          <p className="text-xs text-charcoal-muted mt-1">
+            Consent-based statements for review or documentation.
+          </p>
         </div>
 
-        <div className="flex flex-wrap gap-2.5 shrink-0">
+        <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => handleRequestExport('csv')}
-            className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white border-2 border-forest text-forest hover:bg-forest-soft font-extrabold text-sm"
+            onClick={() => {
+              setConsentChecked(false);
+              setConsentModalAction('csv');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-borderline hover:border-forest text-charcoal font-bold text-xs min-h-[42px]"
           >
-            <Download className="w-4 h-4" />
-            Download CSV
+            <Download className="w-3.5 h-3.5 text-forest" />
+            CSV
           </button>
           <button
             type="button"
-            onClick={() => handleRequestExport('pdf')}
-            className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-forest hover:bg-forest-dark text-white font-extrabold text-sm"
+            onClick={() => {
+              setConsentChecked(false);
+              setConsentModalAction('pdf');
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-forest hover:bg-forest-dark text-white font-bold text-xs min-h-[42px]"
           >
-            <FileText className="w-4 h-4 text-turmeric" />
-            Download PDF
+            <FileText className="w-3.5 h-3.5 text-lime" />
+            Export PDF
           </button>
         </div>
       </div>
 
-      {/* Report Selector + Date Range */}
-      <div className="grid lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 bg-white rounded-3xl border border-borderline p-5 sm:p-6 shadow-card space-y-4">
-          <h2 className="text-base font-extrabold text-charcoal">Choose Report Type</h2>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {REPORT_OPTIONS.map((opt) => {
-              const active = reportType === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setReportType(opt.id)}
-                  className={`p-4 rounded-2xl border text-left transition ${
-                    active
-                      ? 'bg-forest text-white border-forest shadow-sm'
-                      : 'bg-cream text-charcoal border-borderline hover:border-forest'
-                  }`}
-                >
-                  <div className="font-extrabold text-sm">{opt.title}</div>
-                  <div
-                    className={`text-xs mt-1 ${
-                      active ? 'text-white/80' : 'text-charcoal-muted'
-                    }`}
-                  >
-                    {opt.desc}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+      {/* Period Filter */}
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
+          {(['daily', 'weekly', 'monthly', 'custom'] as PeriodPreset[]).map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => applyPeriod(p)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold capitalize border whitespace-nowrap min-h-[36px] ${
+                period === p
+                  ? 'bg-forest text-white border-forest'
+                  : 'bg-white text-charcoal border-borderline'
+              }`}
+            >
+              {p === 'custom' ? 'Custom' : p}
+            </button>
+          ))}
         </div>
 
-        <div className="bg-white rounded-3xl border border-borderline p-5 sm:p-6 shadow-card space-y-4">
-          <h2 className="text-base font-extrabold text-charcoal">Date Range &amp; Summary</h2>
-          <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-bold text-charcoal-muted mb-1">From Date</label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm font-semibold"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-charcoal-muted mb-1">To Date</label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm font-semibold"
-              />
-            </div>
+        {period === 'custom' && (
+          <div className="grid grid-cols-2 gap-2.5">
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-borderline bg-white text-xs font-semibold min-h-[40px]"
+            />
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-borderline bg-white text-xs font-semibold min-h-[40px]"
+            />
           </div>
-
-          <div className="rounded-2xl bg-cream border border-borderline p-4 space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-charcoal-muted">Business</span>
-              <strong className="text-charcoal">{user.businessName}</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-charcoal-muted">Period Income</span>
-              <strong className="text-forest">₹{summary.income.toLocaleString('en-IN')}</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-charcoal-muted">Period Expenses</span>
-              <strong className="text-charcoal">₹{summary.expense.toLocaleString('en-IN')}</strong>
-            </div>
-            <div className="flex justify-between pt-2 border-t border-borderline">
-              <span className="font-bold text-charcoal">Net Profit</span>
-              <strong className="text-emerald-dark">
-                ₹{summary.netProfit.toLocaleString('en-IN')}
-              </strong>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Report Live Preview */}
-      <div className="bg-white rounded-3xl border border-borderline p-5 sm:p-6 shadow-card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Statement Document Sheet */}
+      <div className="bg-white border border-borderline rounded-xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-borderline">
           <div>
-            <h2 className="text-base font-extrabold text-charcoal">
-              Preview: {activeReportMeta.title}
+            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-forest">
+              AwaazPay Statement
+            </div>
+            <h2 className="text-lg font-extrabold text-charcoal mt-0.5">
+              {activeReportMeta.title}
             </h2>
-            <p className="text-xs text-charcoal-muted">
+            <div className="text-xs text-charcoal-muted">
               {user.businessName} · {startDate} to {endDate}
-            </p>
+            </div>
           </div>
-          <span className="text-xs font-bold text-forest bg-forest-soft px-3 py-1 rounded-full">
-            Export requires explicit consent
+          <span className="text-[11px] font-semibold text-charcoal-muted">
+            Consent gated
           </span>
         </div>
 
+        {/* 5-Figure Overview */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pb-4 border-b border-borderline text-xs">
+          <div>
+            <div className="text-charcoal-muted">Income</div>
+            <div className="text-sm font-bold text-semantic-success tabular-nums mt-0.5">
+              ₹{summary.income.toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div>
+            <div className="text-charcoal-muted">Expenses</div>
+            <div className="text-sm font-bold text-semantic-error tabular-nums mt-0.5">
+              ₹{summary.expense.toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div>
+            <div className="text-charcoal-muted">Net Profit</div>
+            <div className="text-sm font-extrabold text-forest tabular-nums mt-0.5">
+              ₹{summary.netProfit.toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div>
+            <div className="text-charcoal-muted">Credit Due</div>
+            <div className="text-sm font-bold text-semantic-warning tabular-nums mt-0.5">
+              ₹{summary.creditOutstanding.toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div>
+            <div className="text-charcoal-muted">Savings</div>
+            <div className="text-sm font-bold text-charcoal tabular-nums mt-0.5">
+              ₹{summary.savings.toLocaleString('en-IN')}
+            </div>
+          </div>
+        </div>
+
+        {/* Report Type Switcher */}
+        <div className="flex items-center gap-4 border-b border-borderline overflow-x-auto scrollbar-hide">
+          {REPORT_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setReportType(opt.id)}
+              className={`pb-2 text-xs font-bold whitespace-nowrap border-b-2 transition ${
+                reportType === opt.id
+                  ? 'border-forest text-forest'
+                  : 'border-transparent text-charcoal-muted hover:text-charcoal'
+              }`}
+            >
+              {opt.title}
+            </button>
+          ))}
+        </div>
+
+        {/* Table */}
         <div className="overflow-x-auto">
           {reportType === 'customer_credit' ? (
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-borderline text-xs uppercase text-charcoal-muted">
-                  <th className="py-2 pr-4">Customer</th>
-                  <th className="py-2 pr-4">Total Credit</th>
-                  <th className="py-2 pr-4">Repaid</th>
-                  <th className="py-2">Outstanding</th>
+                <tr className="border-b border-borderline text-[10px] uppercase text-charcoal-muted">
+                  <th className="py-2 pr-3">Customer</th>
+                  <th className="py-2 pr-3">Credit</th>
+                  <th className="py-2 pr-3">Repaid</th>
+                  <th className="py-2">Due</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-borderline">
                 {customers.map((c) => (
                   <tr key={c.id}>
-                    <td className="py-2.5 pr-4 font-bold">{c.name}</td>
-                    <td className="py-2.5 pr-4">₹{c.totalCredit.toLocaleString('en-IN')}</td>
-                    <td className="py-2.5 pr-4 text-emerald-dark">
+                    <td className="py-2.5 pr-3 font-semibold">{c.name}</td>
+                    <td className="py-2.5 pr-3 tabular-nums">
+                      ₹{c.totalCredit.toLocaleString('en-IN')}
+                    </td>
+                    <td className="py-2.5 pr-3 text-semantic-success tabular-nums">
                       ₹{c.amountRepaid.toLocaleString('en-IN')}
                     </td>
-                    <td className="py-2.5 font-extrabold text-amber-800">
+                    <td className="py-2.5 font-bold text-semantic-warning tabular-nums">
                       ₹{c.outstandingBalance.toLocaleString('en-IN')}
                     </td>
                   </tr>
@@ -339,36 +343,34 @@ export const ReportsPage: React.FC = () => {
               </tbody>
             </table>
           ) : reportType === 'trust_circle' ? (
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-borderline text-xs uppercase text-charcoal-muted">
-                  <th className="py-2 pr-4">Ref ID</th>
-                  <th className="py-2 pr-4">Member</th>
-                  <th className="py-2 pr-4">Type</th>
-                  <th className="py-2 pr-4">Amount</th>
-                  <th className="py-2">Date</th>
+                <tr className="border-b border-borderline text-[10px] uppercase text-charcoal-muted">
+                  <th className="py-2 pr-3">Ref ID</th>
+                  <th className="py-2 pr-3">Member</th>
+                  <th className="py-2 pr-3">Type</th>
+                  <th className="py-2">Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-borderline">
                 {trustCircle.ledger.map((l) => (
                   <tr key={l.id}>
-                    <td className="py-2.5 pr-4 font-mono text-xs">{l.referenceId}</td>
-                    <td className="py-2.5 pr-4 font-bold">{l.memberName}</td>
-                    <td className="py-2.5 pr-4 capitalize">{l.type.replace('_', ' ')}</td>
-                    <td className="py-2.5 pr-4 font-bold">₹{l.amount.toLocaleString('en-IN')}</td>
-                    <td className="py-2.5 text-xs text-charcoal-muted">{l.date}</td>
+                    <td className="py-2.5 pr-3 font-mono text-[11px]">{l.referenceId}</td>
+                    <td className="py-2.5 pr-3 font-semibold">{l.memberName}</td>
+                    <td className="py-2.5 pr-3 capitalize">{l.type.replace('_', ' ')}</td>
+                    <td className="py-2.5 font-bold tabular-nums">
+                      ₹{l.amount.toLocaleString('en-IN')}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : (
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-borderline text-xs uppercase text-charcoal-muted">
-                  <th className="py-2 pr-4">Date</th>
-                  <th className="py-2 pr-4">Type</th>
-                  <th className="py-2 pr-4">Category</th>
-                  <th className="py-2 pr-4">Description</th>
+                <tr className="border-b border-borderline text-[10px] uppercase text-charcoal-muted">
+                  <th className="py-2 pr-3">Date</th>
+                  <th className="py-2 pr-3">Description</th>
                   <th className="py-2">Amount</th>
                 </tr>
               </thead>
@@ -382,11 +384,11 @@ export const ReportsPage: React.FC = () => {
                   .slice(0, 12)
                   .map((t) => (
                     <tr key={t.id}>
-                      <td className="py-2.5 pr-4 text-xs text-charcoal-muted">{t.date}</td>
-                      <td className="py-2.5 pr-4 capitalize font-semibold">{t.type}</td>
-                      <td className="py-2.5 pr-4 text-xs">{t.category}</td>
-                      <td className="py-2.5 pr-4">{t.description}</td>
-                      <td className="py-2.5 font-extrabold">₹{t.amount.toLocaleString('en-IN')}</td>
+                      <td className="py-2.5 pr-3 text-charcoal-muted whitespace-nowrap">{t.date}</td>
+                      <td className="py-2.5 pr-3 font-medium">{t.description}</td>
+                      <td className="py-2.5 font-bold tabular-nums whitespace-nowrap">
+                        ₹{t.amount.toLocaleString('en-IN')}
+                      </td>
                     </tr>
                   ))}
               </tbody>
@@ -395,86 +397,39 @@ export const ReportsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Build Your Financial Identity */}
-      <section className="bg-forest text-white rounded-3xl p-6 sm:p-8 shadow-soft space-y-3">
-        <div className="inline-flex items-center gap-2 text-turmeric text-xs font-extrabold uppercase tracking-wider">
-          <ShieldCheck className="w-4 h-4" />
-          Build Your Financial Identity
-        </div>
-        <h2 className="text-xl sm:text-2xl font-extrabold">
-          Turn Everyday Cashflow Into Organized Documentation
-        </h2>
-        <p className="text-sm text-white/85 leading-relaxed max-w-3xl">
-          Small merchants and Women&apos;s Self-Help Groups often struggle when approaching banks,
-          microfinance institutions, or welfare schemes because handwritten notebooks are hard to
-          verify. Maintaining consistent, consent-based digital records in AwaazPay helps you
-          prepare organized business summaries whenever you choose to share them.
-        </p>
-        <p className="text-xs text-white/75 pt-2 border-t border-white/15">
-          Important transparency note: These self-recorded statements assist with record
-          organization and documentation readiness only. They do not generate an official credit
-          score or guarantee loan approval or institutional acceptance.
-        </p>
-      </section>
+      <div className="border-l-2 border-forest pl-3.5 py-1 flex items-start gap-2 text-xs text-charcoal-muted">
+        <ShieldCheck className="w-4 h-4 text-forest shrink-0 mt-0.5" />
+        <span>
+          <strong className="text-charcoal">Build Your Financial Identity:</strong> Self-recorded
+          statements organize your history for documentation preparation. They do not guarantee
+          credit scores or loan approval.
+        </span>
+      </div>
 
-      {/* Explicit Export Consent Modal */}
-      {consentModalAction && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-borderline max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <ShieldCheck className="w-6 h-6 text-forest" />
-              <h3 className="text-lg font-extrabold text-charcoal">
-                Export Consent Confirmation
-              </h3>
-            </div>
-
-            <div className="rounded-2xl bg-cream border border-borderline p-4 text-xs sm:text-sm text-charcoal space-y-2 leading-relaxed">
-              <p>
-                You are exporting <strong>{activeReportMeta.title}</strong> ({startDate} to{' '}
-                {endDate}) as a{' '}
-                <strong>{consentModalAction.toUpperCase()}</strong> file.
-              </p>
-              <p className="text-charcoal-muted text-xs">
-                AwaazPay never shares your financial records automatically. Files are generated
-                locally on your device only after your explicit approval.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setConsentChecked((c) => !c)}
-              className="w-full flex items-start gap-3 p-3.5 rounded-2xl border border-borderline hover:bg-cream text-left"
-            >
-              {consentChecked ? (
-                <CheckSquare className="w-5 h-5 text-forest shrink-0 mt-0.5" />
-              ) : (
-                <Square className="w-5 h-5 text-charcoal-muted shrink-0 mt-0.5" />
-              )}
-              <span className="text-xs font-bold text-charcoal">
-                I explicitly approve exporting my selected AwaazPay financial history to my device.
-              </span>
-            </button>
-
-            <div className="flex gap-2.5">
-              <button
-                type="button"
-                onClick={() => setConsentModalAction(null)}
-                className="flex-1 py-3 rounded-2xl border border-borderline font-bold text-sm"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={!consentChecked}
-                onClick={handleConfirmExport}
-                className="flex-1 py-3 rounded-2xl bg-forest disabled:bg-gray-300 text-white font-extrabold text-sm transition"
-              >
-                Approve &amp; Export
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmationDialog
+        isOpen={Boolean(consentModalAction)}
+        onClose={() => setConsentModalAction(null)}
+        title="Consent to Export"
+        description={`Export ${activeReportMeta.title} (${startDate} to ${endDate}) as ${consentModalAction?.toUpperCase()} on your device.`}
+        confirmLabel="Approve & Export"
+        confirmDisabled={!consentChecked}
+        onConfirm={handleConfirmExport}
+      >
+        <button
+          type="button"
+          onClick={() => setConsentChecked((c) => !c)}
+          className="w-full flex items-start gap-3 p-3.5 rounded-xl border border-borderline bg-ivory text-left"
+        >
+          {consentChecked ? (
+            <CheckSquare className="w-5 h-5 text-forest shrink-0 mt-0.5" />
+          ) : (
+            <Square className="w-5 h-5 text-charcoal-muted shrink-0 mt-0.5" />
+          )}
+          <span className="text-xs font-semibold text-charcoal">
+            I explicitly approve exporting my selected AwaazPay financial history.
+          </span>
+        </button>
+      </ConfirmationDialog>
     </div>
   );
 };

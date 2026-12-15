@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { PaymentStatus, Transaction, TransactionType } from '../types';
 import { formatLocalDate } from '../data/seedData';
 import { useApp } from '../context/AppContext';
+import { AmountInput, FormField } from './ui/FormField';
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -50,7 +51,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setCategory(CATEGORIES_BY_TYPE[initialType][0]);
       setDescription('');
       setDate(formatLocalDate(0));
-      setCustomerName(initialType === 'credit' || initialType === 'repayment' ? customers[0]?.name || '' : '');
+      setCustomerName(
+        initialType === 'credit' || initialType === 'repayment' ? customers[0]?.name || '' : ''
+      );
       setPaymentStatus(initialType === 'credit' ? 'credit' : 'paid');
     }
   }, [editingTransaction, initialType, isOpen, customers]);
@@ -75,7 +78,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         : type === 'expense'
           ? `${category} expense`
           : type === 'credit'
-            ? `Customer credit to ${customerName || 'Customer'}`
+            ? `Goods on credit to ${customerName || 'Customer'}`
             : type === 'repayment'
               ? `Repayment from ${customerName || 'Customer'}`
               : 'Monthly savings deposit');
@@ -107,38 +110,39 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-      <div className="bg-white rounded-3xl border border-borderline shadow-soft max-w-md w-full p-6 max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-extrabold text-charcoal">
-            {editingTransaction ? 'Edit Transaction' : 'Record Transaction'}
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-charcoal/45 backdrop-blur-[1px] p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="bg-white rounded-t-2xl sm:rounded-xl border border-borderline shadow-elevated max-w-md w-full p-5 sm:p-6 max-h-[92vh] overflow-y-auto safe-pb animate-fade-in">
+        <div className="flex items-center justify-between pb-3 mb-4 border-b border-borderline">
+          <h2 className="text-base font-bold text-charcoal">
+            {editingTransaction ? 'Edit Ledger Entry' : 'New Ledger Entry'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-cream-muted text-charcoal-muted"
+            className="p-2 rounded-lg hover:bg-ivory text-charcoal-muted tap-target flex items-center justify-center"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-2">
-              Transaction Type
-            </label>
-            <div className="grid grid-cols-3 gap-2">
+          <FormField label="Type">
+            <div className="grid grid-cols-3 gap-1.5">
               {(['income', 'expense', 'credit', 'repayment', 'savings'] as TransactionType[]).map(
                 (t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => handleTypeChange(t)}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold capitalize border transition ${
+                    className={`py-2 px-2.5 rounded-lg text-xs font-semibold capitalize border transition min-h-[40px] ${
                       type === t
                         ? 'bg-forest text-white border-forest'
-                        : 'bg-cream text-charcoal border-borderline hover:bg-cream-muted'
+                        : 'bg-ivory text-charcoal border-borderline hover:bg-ivory-muted'
                     }`}
                   >
                     {t}
@@ -146,54 +150,45 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 )
               )}
             </div>
-          </div>
+          </FormField>
 
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-1.5">
-              Amount (₹)
-            </label>
-            <input
-              type="number"
-              min="1"
-              required
+          <FormField label="Amount" htmlFor="tx-amount" required>
+            <AmountInput
+              id="tx-amount"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="e.g. 500"
-              className="w-full px-4 py-3 rounded-xl border border-borderline text-lg font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-emerald"
+              onChange={setAmount}
+              placeholder="500"
+              autoFocus
             />
-          </div>
+          </FormField>
 
           {(type === 'credit' || type === 'repayment') && (
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-1.5">
-                Customer Name
-              </label>
+            <FormField label="Customer Name" htmlFor="tx-customer" required>
               <input
+                id="tx-customer"
                 type="text"
                 list="awaaz-customers-list"
                 required
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="e.g. Ramesh"
-                className="w-full px-4 py-2.5 rounded-xl border border-borderline text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald min-h-[46px]"
               />
               <datalist id="awaaz-customers-list">
                 {customers.map((c) => (
                   <option key={c.id} value={c.name} />
                 ))}
               </datalist>
-            </div>
+            </FormField>
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-1.5">
-                Category
-              </label>
+            <FormField label="Category" htmlFor="tx-category">
               <select
+                id="tx-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-borderline text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald"
+                className="w-full px-3 py-2.5 rounded-xl border border-borderline text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald min-h-[46px]"
               >
                 {CATEGORIES_BY_TYPE[type].map((c) => (
                   <option key={c} value={c}>
@@ -201,46 +196,42 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-1.5">
-                Date
-              </label>
+            </FormField>
+            <FormField label="Date" htmlFor="tx-date">
               <input
+                id="tx-date"
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-borderline text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald"
+                className="w-full px-3 py-2.5 rounded-xl border border-borderline text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald min-h-[46px]"
               />
-            </div>
+            </FormField>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-1.5">
-              Description
-            </label>
+          <FormField label="Description" htmlFor="tx-desc">
             <input
+              id="tx-desc"
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g. Fresh tomato sales / Wholesale mandi"
-              className="w-full px-4 py-2.5 rounded-xl border border-borderline text-sm focus:outline-none focus:ring-2 focus:ring-emerald"
+              placeholder="e.g. Fresh tomato sales"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm focus:outline-none focus:ring-2 focus:ring-emerald min-h-[46px]"
             />
-          </div>
+          </FormField>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex gap-2.5 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 rounded-xl border border-borderline font-bold text-sm text-charcoal hover:bg-cream-muted"
+              className="flex-1 py-3 rounded-xl border border-borderline font-semibold text-sm text-charcoal hover:bg-ivory min-h-[46px]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 rounded-xl bg-forest hover:bg-forest-dark text-white font-bold text-sm shadow-sm"
+              className="flex-1 py-3 rounded-xl bg-forest hover:bg-forest-dark text-white font-bold text-sm min-h-[46px]"
             >
-              {editingTransaction ? 'Save Changes' : 'Save Record'}
+              {editingTransaction ? 'Save Changes' : 'Save Entry'}
             </button>
           </div>
         </form>

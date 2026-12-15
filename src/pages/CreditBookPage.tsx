@@ -5,30 +5,29 @@ import {
   BookOpen,
   MessageCircle,
   Phone,
-  Plus,
   Search,
   UserPlus,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Customer } from '../types';
+import { CustomerCard } from '../components/ui/CustomerCard';
+import { AmountInput, FormField } from '../components/ui/FormField';
+import { EmptyState } from '../components/ui/EmptyState';
 
 export const CreditBookPage: React.FC = () => {
   const { customers, addCustomer, recordCustomerEntry, user, pushToast } = useApp();
 
   const [search, setSearch] = useState('');
   const [onlyOutstanding, setOnlyOutstanding] = useState(false);
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>(
-    customers[0]?.id || ''
-  );
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>(customers[0]?.id || '');
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
-  // Add Customer modal
   const [showAddCustomer, setShowAddCustomer] = useState(false);
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newNotes, setNewNotes] = useState('');
 
-  // Record credit/repayment modal
   const [entryModal, setEntryModal] = useState<{
     customer: Customer;
     type: 'credit' | 'repayment';
@@ -36,7 +35,6 @@ export const CreditBookPage: React.FC = () => {
   const [entryAmount, setEntryAmount] = useState('');
   const [entryDesc, setEntryDesc] = useState('');
 
-  // Simulated WhatsApp Reminder preview modal
   const [reminderCustomer, setReminderCustomer] = useState<Customer | null>(null);
 
   const filteredCustomers = useMemo(() => {
@@ -53,6 +51,7 @@ export const CreditBookPage: React.FC = () => {
     customers.find((c) => c.id === selectedCustomerId) || filteredCustomers[0] || null;
 
   const totalOutstanding = customers.reduce((s, c) => s + c.outstandingBalance, 0);
+  const totalRepaid = customers.reduce((s, c) => s + c.amountRepaid, 0);
 
   const handleAddCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,292 +90,296 @@ export const CreditBookPage: React.FC = () => {
     setEntryModal(null);
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="bg-white rounded-3xl border border-borderline p-5 sm:p-6 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-turmeric-light flex items-center justify-center shrink-0">
-            <BookOpen className="w-6 h-6 text-turmeric-dark" />
+  const renderCustomerDetailContent = (customer: Customer) => (
+    <div className="space-y-4">
+      <div className="flex items-start justify-between gap-2 pb-3 border-b border-borderline">
+        <div>
+          <h2 className="text-lg font-extrabold text-charcoal">{customer.name}</h2>
+          <div className="text-xs text-charcoal-muted flex items-center gap-1 mt-0.5">
+            <Phone className="w-3 h-3" /> {customer.phone}
           </div>
-          <div>
-            <h1 className="text-2xl font-extrabold text-charcoal">
-              Customer Credit Book — Digital Bahi Khata
-            </h1>
-            <p className="text-sm text-charcoal-muted mt-0.5">
-              Total Outstanding Credit:{' '}
-              <strong className="text-amber-800">
-                ₹{totalOutstanding.toLocaleString('en-IN')}
-              </strong>{' '}
-              across {customers.filter((c) => c.outstandingBalance > 0).length} customers
+          {customer.notes && (
+            <p className="text-xs text-charcoal-muted mt-1">{customer.notes}</p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setReminderCustomer(customer)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-borderline hover:border-forest text-forest text-xs font-bold min-h-[38px] shrink-0"
+        >
+          <MessageCircle className="w-3.5 h-3.5" />
+          Remind
+        </button>
+      </div>
+
+      <div className="grid grid-cols-3 border-y border-borderline py-3 divide-x divide-borderline text-center">
+        <div>
+          <div className="text-[10px] font-bold uppercase text-charcoal-muted">Credit</div>
+          <div className="text-sm font-bold text-charcoal tabular-nums mt-0.5">
+            ₹{customer.totalCredit.toLocaleString('en-IN')}
+          </div>
+        </div>
+        <div>
+          <div className="text-[10px] font-bold uppercase text-charcoal-muted">Repaid</div>
+          <div className="text-sm font-bold text-semantic-success tabular-nums mt-0.5">
+            ₹{customer.amountRepaid.toLocaleString('en-IN')}
+          </div>
+        </div>
+        <div>
+          <div className="text-[10px] font-bold uppercase text-charcoal-muted">Balance</div>
+          <div className="text-sm font-extrabold text-semantic-warning tabular-nums mt-0.5">
+            ₹{customer.outstandingBalance.toLocaleString('en-IN')}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => setEntryModal({ customer, type: 'credit' })}
+          className="py-2.5 px-3 rounded-lg border border-borderline hover:bg-ivory text-charcoal font-bold text-xs min-h-[42px]"
+        >
+          + Add Credit
+        </button>
+        <button
+          type="button"
+          onClick={() => setEntryModal({ customer, type: 'repayment' })}
+          className="py-2.5 px-3 rounded-lg bg-forest hover:bg-forest-dark text-white font-bold text-xs min-h-[42px]"
+        >
+          Record Repayment
+        </button>
+      </div>
+
+      <div className="space-y-1">
+        <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-charcoal-muted pb-1">
+          Repayment &amp; Credit History
+        </div>
+        <div className="divide-y divide-borderline border-t border-borderline max-h-[320px] overflow-y-auto">
+          {customer.history.length === 0 ? (
+            <p className="text-xs text-charcoal-muted py-5 text-center">
+              No credit entries yet.
             </p>
-          </div>
+          ) : (
+            customer.history.map((item) => (
+              <div key={item.id} className="py-3 flex items-start gap-2.5">
+                <div className="mt-0.5 shrink-0">
+                  {item.type === 'repayment' ? (
+                    <ArrowDownLeft className="w-4 h-4 text-semantic-success" />
+                  ) : (
+                    <ArrowUpRight className="w-4 h-4 text-semantic-warning" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-charcoal truncate">
+                      {item.description}
+                    </span>
+                    <span
+                      className={`text-xs font-bold tabular-nums shrink-0 ${
+                        item.type === 'repayment'
+                          ? 'text-semantic-success'
+                          : 'text-semantic-warning'
+                      }`}
+                    >
+                      {item.type === 'repayment' ? '-' : '+'}₹
+                      {item.amount.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-charcoal-muted mt-0.5">{item.date}</div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-charcoal">
+            Digital Bahi Khata
+          </h1>
+          <p className="text-xs text-charcoal-muted mt-1">
+            Customer credit balances &amp; repayments
+          </p>
         </div>
         <button
           type="button"
           onClick={() => setShowAddCustomer(true)}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-forest hover:bg-forest-dark text-white font-bold text-sm shrink-0"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-forest hover:bg-forest-dark text-white font-bold text-xs min-h-[42px]"
         >
-          <UserPlus className="w-4 h-4 text-turmeric" />
-          Add Customer
+          <UserPlus className="w-4 h-4 text-lime" />
+          Add
         </button>
       </div>
 
+      {/* Hairline Summary Strip */}
+      <div className="grid grid-cols-3 border-y border-borderline py-3.5 divide-x divide-borderline">
+        <div className="pr-3">
+          <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-charcoal-muted">
+            Outstanding
+          </div>
+          <div className="text-lg sm:text-xl font-extrabold text-charcoal tabular-nums mt-0.5">
+            ₹{totalOutstanding.toLocaleString('en-IN')}
+          </div>
+        </div>
+        <div className="px-3">
+          <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-charcoal-muted">
+            Customers
+          </div>
+          <div className="text-lg sm:text-xl font-extrabold text-charcoal tabular-nums mt-0.5">
+            {customers.length}
+          </div>
+        </div>
+        <div className="pl-3">
+          <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-charcoal-muted">
+            Repaid
+          </div>
+          <div className="text-lg sm:text-xl font-extrabold text-semantic-success tabular-nums mt-0.5">
+            ₹{totalRepaid.toLocaleString('en-IN')}
+          </div>
+        </div>
+      </div>
+
       {/* Search & Filter */}
-      <div className="bg-white rounded-3xl border border-borderline p-4 shadow-card flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+      <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-charcoal-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-charcoal-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search customer by name or phone..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-borderline bg-cream text-sm focus:outline-none focus:ring-2 focus:ring-emerald"
+            placeholder="Search customer..."
+            className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-borderline bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald min-h-[44px]"
           />
         </div>
         <button
           type="button"
           onClick={() => setOnlyOutstanding((v) => !v)}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold border transition ${
+          className={`px-4 py-2.5 rounded-lg text-xs font-semibold border transition min-h-[44px] ${
             onlyOutstanding
               ? 'bg-forest text-white border-forest'
-              : 'bg-cream text-charcoal border-borderline hover:bg-cream-muted'
+              : 'bg-white text-charcoal border-borderline'
           }`}
         >
-          {onlyOutstanding ? 'Showing: Outstanding Only' : 'Filter: Outstanding Balances'}
+          {onlyOutstanding ? 'Showing Due Only' : 'Due Only'}
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-5 gap-5">
-        {/* Customer Cards List */}
-        <div className="lg:col-span-3 grid sm:grid-cols-2 gap-4 content-start">
+      {/* Ledger Rows + Desktop Detail Panel */}
+      <div className="grid lg:grid-cols-5 gap-6">
+        <div className="lg:col-span-3">
           {filteredCustomers.length === 0 ? (
-            <div className="sm:col-span-2 bg-white rounded-3xl border border-borderline p-8 text-center">
-              <p className="font-bold text-charcoal">No matching customers found</p>
-            </div>
+            <EmptyState
+              icon={BookOpen}
+              title="No customers found"
+              description="Try another search or add a new customer."
+              actionLabel="Add Customer"
+              onAction={() => setShowAddCustomer(true)}
+            />
           ) : (
-            filteredCustomers.map((customer) => {
-              const selected = activeCustomer?.id === customer.id;
-              return (
-                <div
+            <div className="divide-y divide-borderline border-y border-borderline">
+              {filteredCustomers.map((customer) => (
+                <CustomerCard
                   key={customer.id}
-                  onClick={() => setSelectedCustomerId(customer.id)}
-                  className={`rounded-3xl border p-5 cursor-pointer transition space-y-4 ${
-                    selected
-                      ? 'bg-white border-2 border-forest shadow-soft'
-                      : 'bg-white border-borderline shadow-card hover:border-emerald/50'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h2 className="text-lg font-extrabold text-charcoal">{customer.name}</h2>
-                      <div className="text-xs text-charcoal-muted flex items-center gap-1 mt-0.5">
-                        <Phone className="w-3 h-3" /> {customer.phone}
-                      </div>
-                    </div>
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${
-                        customer.outstandingBalance > 0
-                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                          : 'bg-emerald-light text-forest'
-                      }`}
-                    >
-                      ₹{customer.outstandingBalance.toLocaleString('en-IN')} due
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 text-center bg-cream rounded-2xl p-2.5 border border-borderline">
-                    <div>
-                      <div className="text-[10px] font-semibold text-charcoal-muted">Credit</div>
-                      <div className="text-xs font-extrabold text-charcoal">
-                        ₹{customer.totalCredit.toLocaleString('en-IN')}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-semibold text-charcoal-muted">Repaid</div>
-                      <div className="text-xs font-extrabold text-emerald-dark">
-                        ₹{customer.amountRepaid.toLocaleString('en-IN')}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-semibold text-charcoal-muted">Last Tx</div>
-                      <div className="text-[11px] font-bold text-charcoal">
-                        {customer.lastTransactionDate.slice(5)}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div
-                    className="flex flex-wrap gap-2"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setEntryModal({ customer, type: 'credit' })}
-                      className="flex-1 py-2 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs border border-amber-200"
-                    >
-                      + Credit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEntryModal({ customer, type: 'repayment' })}
-                      className="flex-1 py-2 px-2.5 rounded-xl bg-emerald-light hover:bg-emerald/25 text-forest font-bold text-xs border border-emerald/25"
-                    >
-                      + Repaid
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setReminderCustomer(customer)}
-                      className="py-2 px-3 rounded-xl bg-forest hover:bg-forest-dark text-white font-bold text-xs inline-flex items-center gap-1"
-                      title="Preview WhatsApp Reminder"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5 text-turmeric" />
-                      Remind
-                    </button>
-                  </div>
-                </div>
-              );
-            })
+                  customer={customer}
+                  selected={activeCustomer?.id === customer.id}
+                  onSelect={(c) => {
+                    setSelectedCustomerId(c.id);
+                    if (window.innerWidth < 1024) setMobileDetailOpen(true);
+                  }}
+                  onQuickCredit={(c) => setEntryModal({ customer: c, type: 'credit' })}
+                  onQuickRepay={(c) => setEntryModal({ customer: c, type: 'repayment' })}
+                />
+              ))}
+            </div>
           )}
         </div>
 
-        {/* Individual Customer Timeline */}
-        <div className="lg:col-span-2 bg-white rounded-3xl border border-borderline p-5 sm:p-6 shadow-card h-fit">
-          {activeCustomer ? (
-            <div className="space-y-4">
-              <div className="flex items-start justify-between gap-2 pb-4 border-b border-borderline">
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-emerald">
-                    Customer Timeline
-                  </div>
-                  <h2 className="text-xl font-extrabold text-charcoal">{activeCustomer.name}</h2>
-                  <p className="text-xs text-charcoal-muted mt-0.5">
-                    {activeCustomer.notes || activeCustomer.phone}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setReminderCustomer(activeCustomer)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-forest-soft text-forest text-xs font-extrabold hover:bg-emerald-light"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  Remind Customer
-                </button>
-              </div>
-
-              <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-                {activeCustomer.history.length === 0 ? (
-                  <p className="text-sm text-charcoal-muted py-4 text-center">
-                    No transactions recorded for {activeCustomer.name} yet.
-                  </p>
-                ) : (
-                  activeCustomer.history.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-start gap-3 p-3 rounded-2xl bg-cream border border-borderline"
-                    >
-                      <div
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                          item.type === 'repayment'
-                            ? 'bg-emerald-light text-emerald-dark'
-                            : 'bg-amber-50 text-amber-700'
-                        }`}
-                      >
-                        {item.type === 'repayment' ? (
-                          <ArrowDownLeft className="w-4 h-4" />
-                        ) : (
-                          <ArrowUpRight className="w-4 h-4" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold uppercase text-charcoal-muted">
-                            {item.type === 'credit' ? 'Credit Given' : 'Repayment Received'}
-                          </span>
-                          <span
-                            className={`text-sm font-extrabold ${
-                              item.type === 'repayment' ? 'text-emerald-dark' : 'text-amber-800'
-                            }`}
-                          >
-                            {item.type === 'repayment' ? '-' : '+'}₹
-                            {item.amount.toLocaleString('en-IN')}
-                          </span>
-                        </div>
-                        <p className="text-xs font-semibold text-charcoal mt-0.5">
-                          {item.description}
-                        </p>
-                        <p className="text-[11px] text-charcoal-muted mt-0.5">{item.date}</p>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-charcoal-muted text-center py-8">
-              Select a customer to view their transaction timeline.
-            </p>
-          )}
+        <div className="hidden lg:block lg:col-span-2">
+          <div className="bg-white border border-borderline rounded-xl p-5 sticky top-20">
+            {activeCustomer ? (
+              renderCustomerDetailContent(activeCustomer)
+            ) : (
+              <p className="text-sm text-charcoal-muted text-center py-8">
+                Select a customer to view history.
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
+      {/* Mobile Detail Sheet */}
+      {mobileDetailOpen && activeCustomer && (
+        <div className="lg:hidden fixed inset-0 z-50 bg-charcoal/45 flex items-end">
+          <div className="bg-white w-full rounded-t-2xl p-5 max-h-[88vh] overflow-y-auto safe-pb animate-fade-in">
+            <div className="flex justify-end mb-1">
+              <button
+                type="button"
+                onClick={() => setMobileDetailOpen(false)}
+                className="p-2 rounded-lg hover:bg-ivory"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {renderCustomerDetailContent(activeCustomer)}
+          </div>
+        </div>
+      )}
+
       {/* Add Customer Modal */}
       {showAddCustomer && (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-borderline max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-charcoal">Add New Customer</h3>
+        <div className="fixed inset-0 z-50 bg-charcoal/45 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-borderline max-w-md w-full p-5 sm:p-6 space-y-4 safe-pb">
+            <div className="flex items-center justify-between pb-2 border-b border-borderline">
+              <h3 className="text-base font-bold text-charcoal">Add Customer</h3>
               <button
                 type="button"
                 onClick={() => setShowAddCustomer(false)}
-                className="p-1.5 rounded-xl hover:bg-cream-muted"
+                className="p-2 rounded-lg hover:bg-ivory"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleAddCustomer} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold text-charcoal-muted mb-1">
-                  Customer Name
-                </label>
+              <FormField label="Customer Name" required>
                 <input
                   type="text"
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. Venkat"
-                  className="w-full px-4 py-2.5 rounded-xl border border-borderline text-sm font-semibold"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm font-semibold min-h-[46px]"
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-charcoal-muted mb-1">
-                  Phone Number
-                </label>
+              </FormField>
+              <FormField label="Phone Number">
                 <input
                   type="tel"
+                  inputMode="tel"
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
                   placeholder="+91 98xxx xxxxx"
-                  className="w-full px-4 py-2.5 rounded-xl border border-borderline text-sm font-semibold"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm font-semibold min-h-[46px]"
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-charcoal-muted mb-1">
-                  Notes (Optional)
-                </label>
+              </FormField>
+              <FormField label="Notes (Optional)">
                 <input
                   type="text"
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
-                  placeholder="e.g. Nearby grocery shop"
-                  className="w-full px-4 py-2.5 rounded-xl border border-borderline text-sm"
+                  placeholder="e.g. Tea stall neighbour"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm min-h-[46px]"
                 />
-              </div>
+              </FormField>
               <button
                 type="submit"
-                className="w-full py-3 rounded-2xl bg-forest text-white font-bold text-sm"
+                className="w-full py-3 rounded-xl bg-forest text-white font-bold text-sm min-h-[46px]"
               >
-                <Plus className="w-4 h-4 inline mr-1" /> Save Customer
+                Save Customer
               </button>
             </form>
           </div>
@@ -385,55 +388,46 @@ export const CreditBookPage: React.FC = () => {
 
       {/* Credit / Repayment Entry Modal */}
       {entryModal && (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-borderline max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-charcoal">
-                {entryModal.type === 'credit' ? 'Record Credit Given' : 'Record Repayment'} —{' '}
+        <div className="fixed inset-0 z-50 bg-charcoal/45 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-borderline max-w-md w-full p-5 sm:p-6 space-y-4 safe-pb">
+            <div className="flex items-center justify-between pb-2 border-b border-borderline">
+              <h3 className="text-base font-bold text-charcoal">
+                {entryModal.type === 'credit' ? 'Add Credit' : 'Record Repayment'} ·{' '}
                 {entryModal.customer.name}
               </h3>
               <button
                 type="button"
                 onClick={() => setEntryModal(null)}
-                className="p-1.5 rounded-xl hover:bg-cream-muted"
+                className="p-2 rounded-lg hover:bg-ivory"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveEntry} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-charcoal-muted mb-1">
-                  Amount (₹)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  required
+              <FormField label="Amount" required>
+                <AmountInput
                   value={entryAmount}
-                  onChange={(e) => setEntryAmount(e.target.value)}
-                  placeholder="e.g. 200"
-                  className="w-full px-4 py-3 rounded-xl border border-borderline text-lg font-bold"
+                  onChange={setEntryAmount}
+                  placeholder="200"
+                  autoFocus
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-charcoal-muted mb-1">
-                  Note / Items
-                </label>
+              </FormField>
+              <FormField label="Note">
                 <input
                   type="text"
                   value={entryDesc}
                   onChange={(e) => setEntryDesc(e.target.value)}
                   placeholder={
                     entryModal.type === 'credit'
-                      ? 'e.g. Tomatoes & onions on credit'
+                      ? 'e.g. Tomatoes & onions'
                       : 'e.g. Cash repayment'
                   }
-                  className="w-full px-4 py-2.5 rounded-xl border border-borderline text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-borderline text-sm min-h-[46px]"
                 />
-              </div>
+              </FormField>
               <button
                 type="submit"
-                className="w-full py-3 rounded-2xl bg-forest hover:bg-forest-dark text-white font-extrabold text-sm"
+                className="w-full py-3 rounded-xl bg-forest hover:bg-forest-dark text-white font-bold text-sm min-h-[46px]"
               >
                 Confirm &amp; Update Balance
               </button>
@@ -442,65 +436,59 @@ export const CreditBookPage: React.FC = () => {
         </div>
       )}
 
-      {/* Simulated WhatsApp Reminder Preview Modal */}
+      {/* Simulated WhatsApp Reminder */}
       {reminderCustomer && (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-borderline max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <MessageCircle className="w-5 h-5 text-emerald" />
-                <h3 className="text-lg font-extrabold text-charcoal">
-                  Simulated WhatsApp Reminder
-                </h3>
-              </div>
+        <div className="fixed inset-0 z-50 bg-charcoal/45 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-borderline max-w-md w-full p-5 sm:p-6 space-y-4 safe-pb">
+            <div className="flex items-center justify-between pb-2 border-b border-borderline">
+              <h3 className="text-base font-bold text-charcoal">Reminder Preview</h3>
               <button
                 type="button"
                 onClick={() => setReminderCustomer(null)}
-                className="p-1.5 rounded-xl hover:bg-cream-muted"
+                className="p-2 rounded-lg hover:bg-ivory"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="rounded-2xl bg-[#E7F8EE] border border-emerald/30 p-4 space-y-2 text-sm text-charcoal">
-              <div className="text-xs font-bold text-forest">
-                Preview for {reminderCustomer.name} ({reminderCustomer.phone})
+            <div className="bg-ivory border border-borderline rounded-xl p-4 space-y-1.5 text-xs sm:text-sm text-charcoal">
+              <div className="font-bold text-forest">
+                {reminderCustomer.name} ({reminderCustomer.phone})
               </div>
               <p className="leading-relaxed">
                 Namaste {reminderCustomer.name} ji, gentle reminder from{' '}
-                <strong>{user.businessName}</strong>. Your current balance in our Bahi Khata is{' '}
+                <strong>{user.businessName}</strong>. Your remaining balance is{' '}
                 <strong>₹{reminderCustomer.outstandingBalance.toLocaleString('en-IN')}</strong>.
-                Please settle at your convenience. Thank you! 🙏
+                Thank you.
               </p>
             </div>
 
-            <p className="text-xs text-charcoal-muted">
-              Demo notice: This preview demonstrates the message format and does not send an actual
-              WhatsApp message.
+            <p className="text-[11px] text-charcoal-muted">
+              Simulated preview — does not send an automatic external message.
             </p>
 
-            <div className="flex gap-2.5">
+            <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => {
                   navigator.clipboard?.writeText(
-                    `Namaste ${reminderCustomer.name} ji, gentle reminder from ${user.businessName}. Your current balance is ₹${reminderCustomer.outstandingBalance.toLocaleString('en-IN')}. Thank you!`
+                    `Namaste ${reminderCustomer.name} ji, gentle reminder from ${user.businessName}. Your remaining balance is ₹${reminderCustomer.outstandingBalance.toLocaleString('en-IN')}. Thank you.`
                   );
                   pushToast({
                     type: 'success',
-                    title: 'Reminder Text Copied',
-                    description: 'Ready to paste manually when needed (no auto-message sent).',
+                    title: 'Copied',
+                    description: 'Reminder text copied to clipboard.',
                   });
                   setReminderCustomer(null);
                 }}
-                className="flex-1 py-3 rounded-2xl bg-forest text-white font-bold text-sm"
+                className="flex-1 py-3 rounded-xl bg-forest text-white font-bold text-xs min-h-[44px]"
               >
-                Copy Reminder Preview
+                Copy Text
               </button>
               <button
                 type="button"
                 onClick={() => setReminderCustomer(null)}
-                className="px-4 py-3 rounded-2xl border border-borderline font-bold text-sm"
+                className="px-4 py-3 rounded-xl border border-borderline font-semibold text-xs min-h-[44px]"
               >
                 Close
               </button>

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Check, Play, ShieldCheck, Store, UserCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Logo } from '../components/Logo';
 import { LANGUAGES } from '../data/languages';
 import { LanguageCode } from '../types';
+import { FormField } from '../components/ui/FormField';
+import { parseVoiceInput } from '../services/voiceParser';
 
 const BUSINESS_TYPES = [
   'Vegetable & Produce Shop',
@@ -15,19 +17,27 @@ const BUSINESS_TYPES = [
   "Women's Self-Help Group (SHG)",
 ];
 
+const TOTAL_STEPS = 6;
+
 export const LoginPage: React.FC = () => {
   const { user, updateUser, navigate, enterDemoDirectly, pushToast } = useApp();
 
+  const [step, setStep] = useState(1);
+  const [language, setLanguage] = useState<LanguageCode>(user.language || 'en');
   const [name, setName] = useState(user.name || 'Lakshmi');
+  const [phone, setPhone] = useState(user.phone || '+91 98480 23415');
   const [businessName, setBusinessName] = useState(user.businessName || 'Lakshmi Fresh Vegetables');
   const [businessType, setBusinessType] = useState(user.businessType || BUSINESS_TYPES[0]);
-  const [language, setLanguage] = useState<LanguageCode>(user.language || 'en');
   const [location, setLocation] = useState(user.location || 'Guntur, Andhra Pradesh');
+  const [sampleTested, setSampleTested] = useState(false);
 
-  const handleCompleteOnboarding = (e: React.FormEvent) => {
-    e.preventDefault();
+  const selectedLang = LANGUAGES.find((l) => l.code === language) || LANGUAGES[0];
+  const samplePreview = parseVoiceInput(selectedLang.sampleVoiceCommands[0].text, language);
+
+  const finishOnboarding = () => {
     updateUser({
       name: name.trim() || 'Lakshmi',
+      phone: phone.trim() || '+91 98480 23415',
       businessName: businessName.trim() || 'Lakshmi Fresh Vegetables',
       businessType,
       language,
@@ -37,112 +47,149 @@ export const LoginPage: React.FC = () => {
     });
     pushToast({
       type: 'success',
-      title: `Welcome, ${name.trim() || 'Lakshmi'}!`,
-      description: 'Your offline-first shop ledger is ready.',
+      title: `Welcome, ${name.trim() || 'Lakshmi'}`,
+      description: 'Your shop ledger is ready.',
     });
     navigate('dashboard');
   };
 
   return (
-    <div className="min-h-screen bg-cream flex flex-col justify-center px-4 py-8">
-      <div className="max-w-2xl w-full mx-auto space-y-6">
-        <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-ivory flex flex-col">
+      {/* Hairline Progress Bar */}
+      <div className="h-1 bg-ivory-muted w-full">
+        <div
+          className="h-full bg-forest transition-all duration-200"
+          style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
+        />
+      </div>
+
+      <div className="max-w-lg w-full mx-auto flex-1 flex flex-col justify-between px-5 py-6">
+        {/* Top bar */}
+        <div className="flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => navigate('welcome')}
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-forest hover:underline"
+            onClick={() => (step > 1 ? setStep((s) => s - 1) : navigate('welcome'))}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-forest hover:underline min-h-[40px]"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Home
+            <ArrowLeft className="w-4 h-4" />
+            {step > 1 ? 'Back' : 'Home'}
           </button>
+
           <Logo size="sm" />
+
+          <button
+            type="button"
+            onClick={() => enterDemoDirectly(false)}
+            className="text-xs font-bold text-forest hover:underline min-h-[40px]"
+          >
+            Skip to Demo
+          </button>
         </div>
 
-        {/* Instant Demo Card */}
-        <div className="bg-forest text-white rounded-3xl p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-turmeric">
-              <UserCheck className="w-4 h-4" />
-              Instant Demo Access — No Registration Needed
-            </div>
-            <h2 className="text-xl font-extrabold">Explore Lakshmi Fresh Vegetables</h2>
-            <p className="text-xs sm:text-sm text-white/80">
-              Jump straight in with preloaded sales, Bahi Khata credits, and Sakhi Women&apos;s
-              Savings Circle data.
-            </p>
+        {/* Clean Step Canvas directly on Ivory (no puffy card wrapper) */}
+        <div className="py-6 space-y-6 flex-1 flex flex-col justify-center">
+          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-charcoal-muted">
+            Step {step} of {TOTAL_STEPS}
           </div>
-          <div className="flex flex-col gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => enterDemoDirectly(false)}
-              className="px-5 py-3 rounded-2xl bg-turmeric hover:bg-turmeric-dark text-charcoal font-extrabold text-sm transition"
-            >
-              Enter Demo Dashboard
-            </button>
-            <button
-              type="button"
-              onClick={() => enterDemoDirectly(true)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" /> Start Guided 7-Step Demo
-            </button>
-          </div>
-        </div>
 
-        {/* Custom Merchant Onboarding Form */}
-        <div className="bg-white rounded-3xl border border-borderline shadow-card p-6 sm:p-8">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-11 h-11 rounded-2xl bg-forest-soft flex items-center justify-center">
-              <Store className="w-5 h-5 text-forest" />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-charcoal">
-                Set Up Your Business Ledger
+          {step === 1 && (
+            <div className="space-y-4">
+              <h1 className="text-3xl font-extrabold tracking-tight text-charcoal">
+                Welcome to AwaazPay.
               </h1>
-              <p className="text-xs sm:text-sm text-charcoal-muted">
-                Saved privately on your device — works offline anytime.
+              <p className="text-sm text-charcoal-muted leading-relaxed">
+                Financial management should feel as simple as having a conversation. Speak your
+                daily sales, track customer credit, and manage group savings — even without
+                internet.
               </p>
+              <div className="border-l-2 border-forest pl-4 py-1 text-xs text-charcoal-muted">
+                AwaazPay never asks for bank passwords, PINs, or sensitive banking credentials.
+              </div>
             </div>
-          </div>
+          )}
 
-          <form onSubmit={handleCompleteOnboarding} className="space-y-5">
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-1.5">
-                  Your Name
-                </label>
+          {step === 2 && (
+            <div className="space-y-4">
+              <h1 className="text-2xl font-extrabold tracking-tight text-charcoal">
+                Choose your preferred language.
+              </h1>
+              <div className="divide-y divide-borderline border-y border-borderline bg-white rounded-xl overflow-hidden">
+                {LANGUAGES.map((lang) => {
+                  const active = language === lang.code;
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => setLanguage(lang.code)}
+                      className={`w-full px-4 py-3 text-left flex items-center justify-between transition min-h-[50px] ${
+                        active ? 'bg-forest text-white' : 'hover:bg-ivory text-charcoal'
+                      }`}
+                    >
+                      <div>
+                        <span className="text-sm font-bold">{lang.nativeName}</span>
+                        <span
+                          className={`ml-2 text-xs ${
+                            active ? 'text-white/75' : 'text-charcoal-muted'
+                          }`}
+                        >
+                          {lang.name}
+                        </span>
+                      </div>
+                      {active && <Check className="w-4 h-4 text-lime" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="space-y-4">
+              <h1 className="text-2xl font-extrabold tracking-tight text-charcoal">
+                Enter personal details.
+              </h1>
+              <FormField label="Your Name" htmlFor="onb-name" required>
                 <input
+                  id="onb-name"
                   type="text"
-                  required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Lakshmi"
-                  className="w-full px-4 py-3 rounded-xl border border-borderline text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald"
+                  className="w-full px-3.5 py-3 rounded-xl border border-borderline bg-white text-sm font-semibold min-h-[48px]"
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-1.5">
-                  Business / Shop Name
-                </label>
+              </FormField>
+              <FormField label="Phone Number (Optional)" htmlFor="onb-phone">
                 <input
+                  id="onb-phone"
+                  type="tel"
+                  inputMode="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full px-3.5 py-3 rounded-xl border border-borderline bg-white text-sm font-semibold min-h-[48px]"
+                />
+              </FormField>
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="space-y-4">
+              <h1 className="text-2xl font-extrabold tracking-tight text-charcoal">
+                Add business information.
+              </h1>
+              <FormField label="Business Name" htmlFor="onb-biz" required>
+                <input
+                  id="onb-biz"
                   type="text"
-                  required
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
-                  placeholder="e.g. Lakshmi Fresh Vegetables"
-                  className="w-full px-4 py-3 rounded-xl border border-borderline text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald"
+                  className="w-full px-3.5 py-3 rounded-xl border border-borderline bg-white text-sm font-semibold min-h-[48px]"
                 />
-              </div>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-1.5">
-                  Business Type
-                </label>
+              </FormField>
+              <FormField label="Business Type" htmlFor="onb-type">
                 <select
+                  id="onb-type"
                   value={businessType}
                   onChange={(e) => setBusinessType(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-borderline text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald"
+                  className="w-full px-3.5 py-3 rounded-xl border border-borderline bg-white text-sm font-semibold min-h-[48px]"
                 >
                   {BUSINESS_TYPES.map((bt) => (
                     <option key={bt} value={bt}>
@@ -150,74 +197,112 @@ export const LoginPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-1.5">
-                  Location (Village / Town / City)
-                </label>
+              </FormField>
+              <FormField label="Location" htmlFor="onb-loc">
                 <input
+                  id="onb-loc"
                   type="text"
-                  required
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="e.g. Guntur, Andhra Pradesh"
-                  className="w-full px-4 py-3 rounded-xl border border-borderline text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald"
+                  className="w-full px-3.5 py-3 rounded-xl border border-borderline bg-white text-sm font-semibold min-h-[48px]"
                 />
+              </FormField>
+            </div>
+          )}
+
+          {step === 5 && (
+            <div className="space-y-4">
+              <h1 className="text-2xl font-extrabold tracking-tight text-charcoal">
+                Just speak naturally.
+              </h1>
+              <p className="text-xs text-charcoal-muted">
+                Example in <strong>{selectedLang.nativeName}</strong>:
+              </p>
+              <div className="bg-white border border-borderline rounded-xl p-4 space-y-3">
+                <div className="text-sm font-semibold text-charcoal">
+                  &ldquo;{selectedLang.sampleVoiceCommands[0].text}&rdquo;
+                </div>
+                {!sampleTested ? (
+                  <button
+                    type="button"
+                    onClick={() => setSampleTested(true)}
+                    className="w-full py-2.5 rounded-lg bg-forest text-white text-xs font-bold min-h-[44px]"
+                  >
+                    Preview Ledger Entry
+                  </button>
+                ) : (
+                  <div className="border-t border-borderline pt-3 flex items-center justify-between text-xs">
+                    <div>
+                      <div className="font-bold text-forest capitalize">{samplePreview.type}</div>
+                      <div className="text-charcoal-muted">{samplePreview.description}</div>
+                    </div>
+                    <div className="text-base font-extrabold text-semantic-success tabular-nums">
+                      +₹{samplePreview.amount.toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
+          )}
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wide text-charcoal-muted mb-2">
-                Preferred Language (English &amp; Telugu highlighted)
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {LANGUAGES.map((lang) => {
-                  const selected = language === lang.code;
-                  return (
-                    <button
-                      key={lang.code}
-                      type="button"
-                      onClick={() => setLanguage(lang.code)}
-                      className={`px-3 py-2.5 rounded-xl border text-left transition flex items-center justify-between ${
-                        selected
-                          ? 'bg-forest text-white border-forest shadow-sm'
-                          : lang.prominent
-                            ? 'bg-forest-soft/50 text-charcoal border-emerald/30 hover:border-forest'
-                            : 'bg-cream text-charcoal border-borderline hover:bg-cream-muted'
-                      }`}
-                    >
-                      <div>
-                        <div className="text-sm font-bold leading-tight">{lang.nativeName}</div>
-                        <div
-                          className={`text-[11px] ${
-                            selected ? 'text-white/80' : 'text-charcoal-muted'
-                          }`}
-                        >
-                          {lang.name}
-                        </div>
-                      </div>
-                      {selected && <Check className="w-4 h-4 text-turmeric shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
+          {step === 6 && (
+            <div className="space-y-4">
+              <h1 className="text-2xl font-extrabold tracking-tight text-charcoal">
+                Works offline on your device.
+              </h1>
+              <p className="text-sm text-charcoal-muted leading-relaxed">
+                Records are stored locally in IndexedDB so you never lose a sale when network drops.
+                When internet returns, pending transactions sync automatically.
+              </p>
+              <dl className="divide-y divide-borderline border-y border-borderline text-xs">
+                <div className="py-2.5 flex justify-between">
+                  <dt className="text-charcoal-muted">Shop</dt>
+                  <dd className="font-bold text-charcoal">{businessName}</dd>
+                </div>
+                <div className="py-2.5 flex justify-between">
+                  <dt className="text-charcoal-muted">Language</dt>
+                  <dd className="font-bold text-forest">{selectedLang.nativeName}</dd>
+                </div>
+                <div className="py-2.5 flex justify-between">
+                  <dt className="text-charcoal-muted">Offline Mode</dt>
+                  <dd className="font-bold text-semantic-success">Ready</dd>
+                </div>
+              </dl>
             </div>
+          )}
+        </div>
 
-            <div className="rounded-2xl bg-cream p-3.5 flex items-start gap-2.5 text-xs text-charcoal-muted border border-borderline">
-              <ShieldCheck className="w-4 h-4 text-emerald shrink-0 mt-0.5" />
-              <span>
-                Prototype privacy guarantee: AwaazPay never asks for bank passwords, PINs, or
-                sensitive banking credentials.
-              </span>
-            </div>
-
+        {/* Sticky Bottom CTA */}
+        <div className="flex items-center gap-2.5 pt-4 border-t border-borderline">
+          {step >= 3 && step < 6 && (
             <button
-              type="submit"
-              className="w-full py-4 rounded-2xl bg-forest hover:bg-forest-dark text-white font-extrabold text-base shadow-sm transition"
+              type="button"
+              onClick={() => setStep((s) => s + 1)}
+              className="px-4 py-3 rounded-xl border border-borderline bg-white text-xs font-semibold text-charcoal-muted min-h-[48px]"
             >
-              Save Profile &amp; Open AwaazPay
+              Skip
             </button>
-          </form>
+          )}
+
+          {step < TOTAL_STEPS ? (
+            <button
+              type="button"
+              onClick={() => setStep((s) => s + 1)}
+              className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-forest hover:bg-forest-dark text-white font-bold text-sm min-h-[48px]"
+            >
+              Continue
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={finishOnboarding}
+              className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-forest hover:bg-forest-dark text-white font-bold text-sm min-h-[48px]"
+            >
+              Enter AwaazPay
+              <Check className="w-4 h-4 text-lime" />
+            </button>
+          )}
         </div>
       </div>
     </div>

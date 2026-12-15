@@ -142,40 +142,42 @@ export const GuidedDemoBar: React.FC = () => {
   };
 
   return (
-    <div className="bg-forest text-white border-b border-forest-dark px-4 py-3 no-print">
-      <div className="max-w-7xl mx-auto flex flex-col gap-2.5">
+    <div className="bg-forest-dark text-white border-b border-white/15 px-4 py-2.5 no-print">
+      <div className="max-w-5xl mx-auto flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-turmeric text-charcoal text-xs font-extrabold">
-              <Sparkles className="w-3.5 h-3.5" />
-              GUIDED DEMO ({guidedDemo.completedSteps.length}/7)
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-lime text-forest text-[10px] font-extrabold shrink-0">
+              <Sparkles className="w-3 h-3" />
+              DEMO {guidedDemo.completedSteps.length}/7
             </span>
-            <span className="text-sm font-bold">
+            <span className="text-xs font-bold truncate">
               Step {activeDef.step}: {activeDef.title}
             </span>
-            <span className="hidden md:inline text-xs text-white/80">— {activeDef.instruction}</span>
+            <span className="hidden md:inline text-xs text-white/75 truncate">
+              — {activeDef.instruction}
+            </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handleQuickRunStep}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald hover:bg-emerald-dark text-white text-xs font-bold transition"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-lime hover:bg-lime-soft text-forest text-xs font-bold transition"
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              Simulate Step {activeDef.step}
+              <Play className="w-3 h-3 fill-current" />
+              Run Step {activeDef.step}
             </button>
             <button
               type="button"
               onClick={() => handleGoToStep(activeDef)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition"
             >
-              Open Screen <ChevronRight className="w-3.5 h-3.5" />
+              Open <ChevronRight className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={stopGuidedDemo}
-              className="p-1.5 rounded-xl hover:bg-white/15 text-white/80 hover:text-white"
+              className="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white"
               aria-label="Exit guided demo"
               title="Exit Guided Demo"
             >
@@ -193,20 +195,18 @@ export const GuidedDemoBar: React.FC = () => {
                 key={s.step}
                 type="button"
                 onClick={() => handleGoToStep(s)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${
                   current
                     ? 'bg-white text-forest'
                     : done
-                      ? 'bg-emerald/30 text-white border border-emerald/50'
+                      ? 'bg-emerald/40 text-white'
                       : 'bg-white/10 text-white/75 hover:bg-white/20'
                 }`}
               >
                 {done ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-turmeric" />
+                  <CheckCircle2 className="w-3 h-3 text-lime" />
                 ) : (
-                  <span className="w-4 h-4 rounded-full bg-black/20 text-[10px] flex items-center justify-center font-bold">
-                    {s.step}
-                  </span>
+                  <span className="text-[10px] font-bold">{s.step}.</span>
                 )}
                 <span>{s.title}</span>
               </button>
